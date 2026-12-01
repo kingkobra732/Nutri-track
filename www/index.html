@@ -537,18 +537,22 @@ function allFoods(){return S.custom.concat(FOODS,DB)}
 function foodById(id){return S.custom.find(x=>x.id===id)||FOODS_BY[id]||DB_BY[id]}
 const sing=w=>w.length>3?w.replace(/(ies)$/,"y").replace(/(oes|ches|shes|sses)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,"$1"):w;
 // everyday names mapped to USDA's wording
-const ALIASES=[[/\b(string cheese|cheese sticks?|mozzarella sticks? \(string\))\b/,"mozzarella part skim stick"],[/\bbaby carrots?\b/,"carrots raw baby carrot"],[/\bpb&?j\b/,"peanut butter and jelly sandwich"],[/\bpb\b/,"peanut butter"],[/\bmac (and|n|&) cheese\b/,"macaroni and cheese"],[/\bfries\b/,"french fries"],[/\bgreek yogurt\b/,"yogurt greek"],[/\bhard boiled eggs?\b/,"egg whole boiled egg"],[/\bscrambled eggs?\b/,"egg scrambled egg"],[/\bprotein shake\b/,"whey protein"],[/\bcottage cheese\b/,"cheese cottage"],[/\bcream cheese\b/,"cheese cream"]];
+const ALIASES=[[/\b(string cheese|cheese sticks?|mozzarella sticks? \(string\))\b/,"mozzarella part skim stick"],[/\bbaby carrots?\b/,"carrots raw baby carrot"],[/\bpb&?j\b/,"peanut butter and jelly sandwich"],[/\bpb\b/,"peanut butter"],[/\bmac (and|n|&) cheese\b/,"macaroni and cheese"],[/\bfries\b/,"french fries"],[/\bgreek yogurt\b/,"yogurt greek"],[/\bhard boiled eggs?\b/,"egg whole boiled egg"],[/\bscrambled eggs?\b/,"egg scrambled egg"],[/\bprotein shake\b/,"whey protein"],[/\bcottage cheese\b/,"cheese cottage"],[/\bcream cheese\b/,"cheese cream"],[/\bstar ?fruits?\b/,"carambola"],[/\bpomelos?\b/,"pummelo"],[/\b(pitayas?|pitahayas?|dragonfruits?)\b/,"dragon fruit"],[/\b(sugar apples?|sweetsops?)\b/,"sugar-apples"],[/\b(golden ?berr(y|ies)|cape gooseberr(y|ies)|physalis|ground ?cherr(y|ies))\b/,"groundcherries"],[/\bkiwanos?\b/,"horned melon"],[/\bguanabanas?\b/,"soursop raw"],[/\b(lichees?|litchis?|lychees)\b/,"lychee"],[/\bmamey\b/,"sapote mamey"],[/\bjambolan\b/,"java-plum"],[/\bkiwis?\b/,"kiwi fruit"],[/\bclementines?\b/,"clementine"],[/\bmandarins?\b/,"tangerine"],[/\bcantaloupes?\b/,"cantaloupe"],[/\bhoneydews?\b/,"honeydew"],[/\bgranadillas?\b/,"granadilla"],[/\bpassionfruits?\b/,"passion fruit"]];
 function prep(q){let s=" "+normQty(q.toLowerCase())+" ";for(const [a,b] of ALIASES)s=s.replace(a,b);return s.trim()}
 const MEATY=/\b(chicken|beef|pork|turkey|fish|salmon|tuna|shrimp|rice|pasta|spaghetti|macaroni|noodles?|eggs?|bacon|lamb|steak|sausage|ham|beans|lentils|potato)\b/;
+const PROC=/\b(nectar|juice|pie|filling|paste|syrup|drink|sauce|oil|chips?|souffle|jam|jelly|preserves|canned|cake|cupcake|muffin|bread|candy|candied|dried|dehydrated|frozen|pudding|smoothie|flavored|topping|cobbler|crisp|tart|bars?|cereal|ice|sorbet|wine|vinegar|salad|soup|fried|dessert|glazed|cream|milk|water|flour|powder|leaves|seeds?|peel|zest|concentrate|cocktail|punch|ade|lemonade|sweetened)\b/g;
 function rank(words,said){
   const out=[];const saidRaw=said.some(w=>/^(raw|dry|uncooked|frozen)$/.test(w));
   for(const f of allFoods()){
-    const nm=f.name.toLowerCase(),hay=nm+" "+(f.id||"")+" "+(f.pl||"")+" "+(f.pn?Object.values(f.pn).join(" ").toLowerCase():"");
+    if(f._s==null)f._s=f.name.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).map(sing).join(" ");
+    const nm=f.name.toLowerCase()+" "+f._s,hay=nm+" "+(f.id||"")+" "+(f.pl||"")+" "+(f.pn?Object.values(f.pn).join(" ").toLowerCase():"");
     if(!words.every(w=>hay.includes(w)))continue;
     if(!words.every(w=>nm.includes(w))&&!words.some(w=>nm.includes(w)))continue;
-    let sc=(f.custom?40:0)+(FOODS_BY[f.id]?25:0)+(f.src==="F"?4:0)+(nm.startsWith(words[0])?12:0)+words.filter(w=>nm.includes(w)).length*6+((f.id===words.join("")||f.id===words[0])?20:0);
+    let sc=(f.custom?40:0)+(FOODS_BY[f.id]?25:0)+(f.src==="F"?4:0)+(nm.startsWith(words[0])?12:0)+words.filter(w=>nm.includes(w)).length*10+((f.id===words.join("")||f.id===words[0])?20:0);
     if(!saidRaw&&/\b(raw|dry|uncooked|frozen|unprepared)\b/.test(nm)&&MEATY.test(nm))sc-=30;
     if(/baby food|infant formula|\bbabyfood\b/.test(nm)&&!said.includes("baby"))sc-=60;
+    const proc=nm.match(PROC);if(proc)for(const w of new Set(proc))if(!said.includes(sing(w)))sc-=15;
+    if(/\braw\b/.test(nm)&&!MEATY.test(nm))sc+=6;
     sc-=(nm.match(/,/g)||[]).length*2+nm.length/25;
     out.push([sc,f]);
   }
@@ -565,6 +569,7 @@ async function loadDB(){
       ports.forEach(([lab,g],j)=>{const l=lab.toLowerCase(),std={cup:"cup",cups:"cup",tbsp:"tbsp",tablespoon:"tbsp",tsp:"tsp",teaspoon:"tsp"}[l];if(std){if(!u[std])u[std]=g;return}const key="p"+j;u[key]=g;pn[key]=lab;
         if(/^cups?\b/.test(l)&&!u.cup)u.cup=g;if(/^(tbsp|tablespoons?)\b/.test(l)&&!u.tbsp)u.tbsp=g;if(/^(tsp|teaspoons?)\b/.test(l)&&!u.tsp)u.tsp=g;
         for(const w of l.replace(/[^a-z ]/g," ").split(/\s+/))if(w.length>2)PW.add(sing(w))});
+      if(!u.cup){const fl=ports.find(q=>/^fl oz/i.test(q[0]));if(fl)u.cup=fl[1]*8}
       const keys=Object.keys(pn);
       def=keys.find(k2=>pn[k2]!=="typical serving"&&typ&&Math.abs(u[k2]-typ)<0.5)||keys.find(k2=>!/^(cup|tbsp|tablespoon|tsp|teaspoon|oz|nlea|typical)/i.test(pn[k2]))||keys.find(k2=>pn[k2]==="typical serving");
       const f={id:"d"+i,src,name,n:{p,c,f:fat,fib:fib||0,k:k==null?null:k},u,pn,pl:"",d:def?[1,def]:[100,"g"]};DB_BY[f.id]=f;return f});
@@ -602,7 +607,7 @@ function localOne(text){
   const core=words.filter(w=>!SIZEW.has(w)),pw=words.filter(w=>PW.has(w)||SIZEW.has(w));
   let cands=rank(core.length?core:words,said);
   if(!cands.length&&core.length>1){const rest=core.filter(w=>!PW.has(w));if(rest.length)cands=rank(rest,said)}
-  let best=cands[0];if(!best)return null;
+  let best=unit?cands.find(c=>unitsOf(c)[unit]):cands[0];if(!best)return null;
   if(!words.includes("usda")){const mine=alts(best.id).find(x=>x.custom);if(mine)best=mine}
   const e=entryFrom(best,el("qmeal").value);
   const U=unitsOf(best);
@@ -611,6 +616,7 @@ function localOne(text){
   if(unit){if(!U[unit])return null;e.unit=unit;e.amt=qty??1;e.servings=1}
   else{
     let hit=null,hs=0;for(const k of portionKeys){const lw=labelWords(k),ov=pw.filter(w=>lw.includes(w)).length;if(!ov)continue;const sc=ov*10-lw.length-(/thin|small|extra|crust|cracker/.test(unitName(best,k))&&!pw.some(w=>/thin|small|extra/.test(w))?5:0)+(lw.length===1&&lw[0]===pw[0]?3:0);if(sc>hs){hs=sc;hit=k}}
+    if(!hit&&(qty!=null||!usualPortion(best.id)))hit=portionKeys.find(k=>best.pn&&/^(fruit|medium|whole)\b/i.test(unitName(best,k)));
     if(hit){e.unit=hit;e.amt=1;e.servings=qty??1}
     else if(qty!=null)e.servings=qty;
     else{const u=usualPortion(best.id);if(u&&U[u.unit]){Object.assign(e,u);e.assume="your usual portion"}else e.assume="typical serving, type the exact amount below"}
