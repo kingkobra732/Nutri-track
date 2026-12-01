@@ -1,0 +1,19 @@
+{
+  "name": "nutri-track",
+  "version": "1.0.0",
+  "description": "Nutri Track iPhone app",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/ios": "^6.2.4",
+    "@capacitor/preferences": "^6.0.4",
+    "@fontsource/plus-jakarta-sans": "^5.3.0"
+  },
+  "private": true
+}

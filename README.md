@@ -1,0 +1,9 @@
+# Nutri Track
+
+Macro tracker for iPhone: daily macro rings, meals, history, your own brand foods next to USDA values, and a recipe builder.
+
+- `www/` is the app itself (same screens as the Claude version).
+- `ios/` is the iPhone project made by Capacitor.
+- `codemagic.yaml` builds the iPhone app in the cloud and sends it to TestFlight, so no Mac is needed.
+
+Data is saved on each person's phone.
